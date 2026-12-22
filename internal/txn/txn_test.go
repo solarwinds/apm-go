@@ -18,6 +18,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/solarwinds/apm-go/internal/config"
 	"github.com/solarwinds/apm-go/internal/entryspans"
@@ -192,6 +193,14 @@ func TestDeriveTransactionName_EdgeCases(t *testing.T) {
 		expected := strings.Repeat("a", 255)
 		result := deriveTransactionName(longName, nil)
 		require.Equal(t, expected, result)
+	})
+
+	t.Run("does not split multi-byte character when truncating", func(t *testing.T) {
+		// "世" is 3 bytes long and occupies bytes 253-255, so the 255-byte limit falls inside it
+		prefix := strings.Repeat("a", 253)
+		result := deriveTransactionName(prefix+"世界", nil)
+		require.True(t, utf8.ValidString(result), "transaction name must be valid UTF-8")
+		require.Equal(t, prefix, result)
 	})
 
 	t.Run("uses span name when no attributes", func(t *testing.T) {
