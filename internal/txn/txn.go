@@ -84,7 +84,9 @@ func deriveTransactionName(spanName string, attrs []attribute.KeyValue) string {
 	}
 
 	if len(txnName) > 255 {
-		txnName = txnName[:255]
+		// The cut may land inside a multi-byte character; drop the partial bytes,
+		// as invalid UTF-8 fails protobuf serialization on export.
+		txnName = strings.ToValidUTF8(txnName[:255], "")
 	}
 	return txnName
 }
